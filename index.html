@@ -4,28 +4,37 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>StoryToon AI</title>
+<title>StoryToon AI 2.0</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#15152b;color:white;font-family:Arial;text-align:center;padding:18px}
-h1{color:#ffbd59}
-textarea,select{width:100%;padding:13px;border-radius:10px;margin:8px 0;font-size:16px}
-button{background:#ffbd59;border:0;padding:13px 18px;border-radius:10px;font-weight:bold;margin:7px}
-#stage{background:#202044;border-radius:15px;padding:12px;margin-top:15px}
-canvas{width:100%;max-width:600px;background:#83c9ed;border-radius:12px}
-#sceneText{min-height:45px;padding:10px}
-.small{color:#ccc;font-size:13px}
+body{margin:0;padding:16px;background:#111329;color:white;font-family:Arial}
+header{text-align:center;padding:15px}
+h1{color:#ffc45c;font-size:30px}
+.panel{background:#202441;padding:15px;border-radius:16px;margin:12px 0}
+textarea,select{width:100%;padding:13px;border-radius:10px;border:0;margin:8px 0;font-size:16px}
+button{border:0;border-radius:10px;padding:13px;margin:5px;background:#ffc45c;font-weight:bold}
+button:active{transform:scale(.97)}
+canvas{width:100%;border-radius:14px;background:#9bd9ee}
+#caption{font-size:17px;line-height:1.5;min-height:65px}
+#status{color:#a9e9bb}
+.small{color:#c7c9dc;font-size:13px}
 </style>
 </head>
 <body>
+
+<header>
 <h1>🎬 StoryToon AI</h1>
-<p>Turn your imagination into animated stories!</p>
+<p>Turn your stories into animated adventures!</p>
+</header>
 
-<textarea id="story" rows="6"
-placeholder="Write or paste your story here..."></textarea>
+<div class="panel">
+<h3>✍️ Your Story</h3>
+<textarea id="story" rows="7"
+placeholder="Write your story here..."></textarea>
 
+<label>Choose animation style</label>
 <select id="style">
-<option value="cartoon">3D Cartoon</option>
+<option value="3d">3D Cartoon</option>
 <option value="anime">Anime</option>
 <option value="storybook">2D Storybook</option>
 <option value="comic">Comic</option>
@@ -33,153 +42,344 @@ placeholder="Write or paste your story here..."></textarea>
 <option value="cinema">Cinematic</option>
 </select>
 
-<button onclick="createScenes()">Create My Animation</button>
-
-<div id="stage">
-<canvas id="screen" width="640" height="360"></canvas>
-<div id="sceneText">Your animated story will appear here.</div>
-<p id="counter" class="small"></p>
+<button onclick="generate()">✨ Generate All Scenes</button>
+<p id="status">Ready to create your story.</p>
 </div>
 
-<button onclick="previous()">Previous Scene</button>
-<button onclick="next()">Next Scene</button>
-<br>
-<button onclick="play()">▶ Play Animation</button>
-<button onclick="stop()">⏹ Stop</button>
-<br>
-<button onclick="speak()">🔊 Narrate Story</button>
-<button onclick="downloadVideo()">⬇ Export Video</button>
-<p class="small">Free local animation engine. Video export uses WebM.</p>
+<div class="panel">
+<h3>🎨 Animated Storyboard</h3>
+<canvas id="screen" width="800" height="450"></canvas>
+<p id="caption">Your scenes will appear here.</p>
+<p id="sceneCount" class="small">No scenes created yet.</p>
+
+<button onclick="previous()">⬅ Previous</button>
+<button onclick="next()">Next ➡</button>
+<button onclick="play()">▶ Play</button>
+<button onclick="pause()">⏸ Pause</button>
+</div>
+
+<div class="panel">
+<h3>🔊 Story Narration</h3>
+<button onclick="narrate()">Speak Story</button>
+<button onclick="stopVoice()">Stop Voice</button>
+</div>
+
+<div class="panel">
+<h3>📥 Export Your Animation</h3>
+<button onclick="exportVideo()">Download Animated Video</button>
+<p class="small">Exports a WebM video to your phone's Downloads folder. MP4 conversion is not included yet.</p>
+</div>
 
 <script>
 const canvas=document.getElementById("screen");
 const ctx=canvas.getContext("2d");
-let scenes=[],index=0,timer=null,recording=false;
+let scenes=[];
+let current=0;
+let running=false;
+let frame=0;
+let animationFrame=null;
+let recorder=null;
+let videoChunks=[];
 
-function createScenes(){
- const text=document.getElementById("story").value.trim();
- if(!text){alert("Please write your story first.");return;}
- scenes=text.split(/(?<=[.!?])\s+/).filter(x=>x.trim());
- if(!scenes.length) scenes=[text];
- index=0;
+const palettes={
+"3d":["#76c9ed","#56a5d8"],
+anime:["#b5a7f0","#6d8fe0"],
+storybook:["#e8c98c","#b98d65"],
+comic:["#ffcf58","#e98252"],
+clay:["#b6a4d8","#8675aa"],
+cinema:["#30476d","#182b4a"]
+};
+
+function generate(){
+ const story=document.getElementById("story").value.trim();
+ if(!story){alert("Please write your story first.");return;}
+
+ scenes=story
+ .replace(/\n+/g," ")
+ .split(/(?<=[.!?])\s+/)
+ .filter(s=>s.trim().length>0)
+ .map((sentence,i)=>({
+  text:sentence.trim(),
+  number:i+1,
+  type:detectScene(sentence)
+ }));
+
+ if(!scenes.length)return;
+ current=0;
+ frame=0;
+ document.getElementById("status").textContent=
+ "Successfully created "+scenes.length+" scenes!";
  draw();
+}
+
+function detectScene(text){
+ const t=text.toLowerCase();
+ if(/bird|fly|sky|cloud|air|plane/.test(t))return "sky";
+ if(/tree|forest|flower|garden|grass|village/.test(t))return "nature";
+ if(/house|home|room|door|school|village/.test(t))return "home";
+ if(/water|river|sea|ocean|boat|rain/.test(t))return "water";
+ if(/run|chase|fight|escape|danger|attack/.test(t))return "action";
+ if(/night|dark|moon|star|sleep/.test(t))return "night";
+ return "general";
+}
+
+function background(type){
+ const style=document.getElementById("style").value;
+ const p=palettes[style]||palettes["3d"];
+ let colors=p;
+
+ if(type==="night")colors=["#17213f","#34345c"];
+ if(type==="water")colors=["#80d8ed","#3188bc"];
+ if(type==="home")colors=["#f5cf91","#d99562"];
+ if(type==="nature")colors=["#a9d98a","#4d985e"];
+ if(type==="sky")colors=["#9adbf5","#5ca7dd"];
+ if(type==="action")colors=["#ffbf75","#df795b"];
+
+ let g=ctx.createLinearGradient(0,0,0,450);
+ g.addColorStop(0,colors[0]);
+ g.addColorStop(1,colors[1]);
+ ctx.fillStyle=g;
+ ctx.fillRect(0,0,800,450);
+
+ if(type==="night"){
+  ctx.fillStyle="#fff4c4";
+  ctx.beginPath();ctx.arc(680,75,38,0,7);ctx.fill();
+  for(let i=0;i<30;i++){
+   ctx.fillStyle="white";
+   ctx.fillRect((i*97)%800,(i*47)%190,3,3);
+  }
+ }else{
+  ctx.fillStyle="#ffe99a";
+  ctx.beginPath();ctx.arc(690,85,42,0,7);ctx.fill();
+ }
+ if(type==="water"){
+  ctx.fillStyle="#287aa9";
+  ctx.fillRect(0,310,800,140);
+  for(let i=0;i<8;i++){
+   ctx.strokeStyle="#b6eafa";
+   ctx.beginPath();
+   ctx.arc(i*110,350,35,0,Math.PI);
+   ctx.stroke();
+  }
+ }else{
+  ctx.fillStyle="#397e4c";
+  ctx.fillRect(0,350,800,100);
+ }
+ if(type==="home"){
+  ctx.fillStyle="#ad704d";
+  ctx.fillRect(480,205,190,145);
+  ctx.fillStyle="#763f42";
+  ctx.beginPath();
+  ctx.moveTo(455,210);ctx.lineTo(575,120);
+  ctx.lineTo(695,210);ctx.fill();
+  ctx.fillStyle="#ffe5a4";
+  ctx.fillRect(550,250,45,100);
+ }
+ if(type==="nature"){
+  for(let i=0;i<5;i++){
+   ctx.fillStyle="#79523d";
+   ctx.fillRect(70+i*145,210,24,145);
+   ctx.fillStyle="#27844d";
+   ctx.beginPath();
+   ctx.arc(82+i*145,190,60,0,7);ctx.fill();
+  }
+ }
+}
+
+function character(x,y,bounce){
+ const style=document.getElementById("style").value;
+ const skin=style==="clay"?"#e8a77c":"#d99369";
+ const shirt=style==="anime"?"#df4b79":
+ style==="comic"?"#f3c43e":"#3973bd";
+
+ ctx.save();
+ ctx.translate(x,y+bounce);
+
+ // body
+ ctx.fillStyle=shirt;
+ ctx.beginPath();
+ ctx.roundRect(-42,-15,84,105,15);
+ ctx.fill();
+
+ // face
+ ctx.fillStyle=skin;
+ ctx.beginPath();
+ ctx.arc(0,-65,43,0,Math.PI*2);
+ ctx.fill();
+
+ // hair
+ ctx.fillStyle="#30201d";
+ ctx.beginPath();
+ ctx.arc(0,-88,39,Math.PI,Math.PI*2);
+ ctx.fill();
+
+ // eyes
+ ctx.fillStyle="#211b20";
+ ctx.beginPath();
+ ctx.arc(-15,-65,5,0,7);
+ ctx.arc(15,-65,5,0,7);
+ ctx.fill();
+
+ // smile
+ ctx.strokeStyle="#703e37";
+ ctx.lineWidth=3;
+ ctx.beginPath();
+ ctx.arc(0,-54,12,0.2,Math.PI-0.2);
+ ctx.stroke();
+
+ // legs
+ ctx.fillStyle="#282e49";
+ ctx.fillRect(-30,85,22,48);
+ ctx.fillRect(8,85,22,48);
+
+ // arms
+ ctx.strokeStyle=skin;
+ ctx.lineWidth=17;
+ ctx.lineCap="round";
+ ctx.beginPath();
+ ctx.moveTo(-35,0);ctx.lineTo(-65,45+Math.sin(frame/10)*8);
+ ctx.moveTo(35,0);ctx.lineTo(65,45-Math.sin(frame/10)*8);
+ ctx.stroke();
+ ctx.restore();
+}
+
+function bird(x,y){
+ ctx.fillStyle="#f8d34d";
+ ctx.beginPath();
+ ctx.ellipse(x,y,25,16,0,0,7);
+ ctx.fill();
+ ctx.fillStyle="#e79a38";
+ ctx.beginPath();
+ ctx.moveTo(x+20,y);ctx.lineTo(x+42,y-8);
+ ctx.lineTo(x+20,y+9);ctx.fill();
+ ctx.strokeStyle="#e9a93e";
+ ctx.lineWidth=5;
+ ctx.beginPath();
+ ctx.moveTo(x-5,y);ctx.quadraticCurveTo(x-35,y-35,x-40,y);
+ ctx.stroke();
 }
 
 function draw(){
  if(!scenes.length)return;
- const style=document.getElementById("style").value;
- const colors={
- cartoon:"#76c9ed",anime:"#9d91db",
- storybook:"#e6c78e",comic:"#ffcf59",
- clay:"#b4a4d0",cinema:"#283c62"
- };
- ctx.fillStyle=colors[style];
- ctx.fillRect(0,0,640,360);
+ const scene=scenes[current];
+ const type=scene.type;
+ background(type);
 
- // scenery
- ctx.fillStyle="#397b43";
- ctx.fillRect(0,285,640,75);
- ctx.fillStyle="#ffe17a";
- ctx.beginPath();
- ctx.arc(520,75,40,0,Math.PI*2);
- ctx.fill();
+ const bounce=Math.sin(frame/9)*7;
+ let x=280+Math.sin(frame/35)*35;
 
- // character
- let bounce=Math.sin(Date.now()/220)*8;
- ctx.fillStyle="#f4a46d";
- ctx.beginPath();
- ctx.arc(320,175+bounce,43,0,Math.PI*2);
- ctx.fill();
+ character(x,245,bounce);
 
- ctx.fillStyle="#222";
- ctx.beginPath();
- ctx.arc(305,166+bounce,5,0,Math.PI*2);
- ctx.arc(335,166+bounce,5,0,Math.PI*2);
- ctx.fill();
+ if(type==="sky"||/bird/.test(scene.text.toLowerCase())){
+  bird(550,190+Math.sin(frame/8)*20);
+ }
+ if(type==="action"){
+  ctx.fillStyle="#f8dc7a";
+  ctx.font="bold 30px Arial";
+  ctx.fillText("!",550,150);
+ }
+ if(type==="night"){
+  ctx.fillStyle="#fff";
+  ctx.font="bold 20px Arial";
+  ctx.fillText("A quiet night...",420,250);
+ }
 
- ctx.fillStyle="#333";
- ctx.fillRect(275,220+bounce,90,70);
-
- ctx.fillStyle="#fff";
- ctx.font="bold 20px Arial";
+ ctx.fillStyle="rgba(0,0,0,.55)";
+ ctx.fillRect(0,390,800,60);
+ ctx.fillStyle="white";
  ctx.textAlign="center";
- ctx.fillText(style.toUpperCase()+" STORY",320,32);
+ ctx.font="bold 21px Arial";
+ ctx.fillText("SCENE "+scene.number,400,418);
 
- document.getElementById("sceneText").textContent=scenes[index];
- document.getElementById("counter").textContent=
- "Scene "+(index+1)+" of "+scenes.length;
+ document.getElementById("caption").textContent=scene.text;
+ document.getElementById("sceneCount").textContent=
+ "Scene "+(current+1)+" of "+scenes.length;
 }
 
 function next(){
  if(!scenes.length)return;
- index=(index+1)%scenes.length;
- draw();
+ current=(current+1)%scenes.length;
+ frame=0;draw();
 }
 function previous(){
  if(!scenes.length)return;
- index=(index-1+scenes.length)%scenes.length;
- draw();
-}
-function play(){
- if(!scenes.length){createScenes();if(!scenes.length)return;}
- stop();
- timer=setInterval(next,3000);
- animate();
-}
-function stop(){
- clearInterval(timer);
- timer=null;
+ current=(current-1+scenes.length)%scenes.length;
+ frame=0;draw();
 }
 function animate(){
- if(!timer)return;
+ if(!running)return;
+ frame++;
  draw();
- requestAnimationFrame(animate);
+ if(frame%180===0){
+  if(current<scenes.length-1)current++;
+  else{pause();return;}
+ }
+ animationFrame=requestAnimationFrame(animate);
 }
-function speak(){
+function play(){
+ if(!scenes.length){generate();if(!scenes.length)return;}
+ pause();
+ running=true;
+ animate();
+}
+function pause(){
+ running=false;
+ if(animationFrame)cancelAnimationFrame(animationFrame);
+}
+function narrate(){
  if(!scenes.length)return;
  speechSynthesis.cancel();
- const voice=new SpeechSynthesisUtterance(scenes.join(" "));
- speechSynthesis.speak(voice);
+ const speech=new SpeechSynthesisUtterance(
+ scenes.map(s=>s.text).join(" "));
+ speech.rate=0.9;
+ speechSynthesis.speak(speech);
 }
+function stopVoice(){speechSynthesis.cancel();}
 
-async function downloadVideo(){
- if(!scenes.length){alert("Create your animation first.");return;}
- if(!canvas.captureStream || !window.MediaRecorder){
+function exportVideo(){
+ if(!scenes.length){alert("Generate your scenes first.");return;}
+ if(!canvas.captureStream||!window.MediaRecorder){
   alert("Video recording is not supported by this browser.");
   return;
  }
- const stream=canvas.captureStream(25);
- let mime="video/webm";
- if(MediaRecorder.isTypeSupported("video/webm;codecs=vp9"))
-  mime="video/webm;codecs=vp9";
- else if(MediaRecorder.isTypeSupported("video/webm;codecs=vp8"))
-  mime="video/webm;codecs=vp8";
+ pause();
+ current=0;frame=0;draw();
 
- const recorder=new MediaRecorder(stream,{mimeType:mime});
- const chunks=[];
- recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+ let mime="video/webm;codecs=vp8";
+ if(!MediaRecorder.isTypeSupported(mime))mime="video/webm";
+
+ const stream=canvas.captureStream(25);
+ videoChunks=[];
+ recorder=new MediaRecorder(stream,{mimeType:mime});
+ recorder.ondataavailable=e=>{
+  if(e.data.size)videoChunks.push(e.data);
+ };
  recorder.onstop=()=>{
-  const blob=new Blob(chunks,{type:"video/webm"});
+  const blob=new Blob(videoChunks,{type:"video/webm"});
   const url=URL.createObjectURL(blob);
   const a=document.createElement("a");
   a.href=url;
-  a.download="StoryToon-Animation.webm";
+  a.download="StoryToon-AI-Animation.webm";
   a.click();
-  setTimeout(()=>URL.revokeObjectURL(url),30000);
-  alert("Your video export is ready. Check your Downloads folder.");
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+  document.getElementById("status").textContent=
+  "Video exported. Check your Downloads folder.";
  };
  recorder.start();
- let i=0;
- draw();
+
+ let count=0;
  const interval=setInterval(()=>{
-  index=i%scenes.length;
+  frame++;
   draw();
-  i++;
-  if(i>=scenes.length){
-   clearInterval(interval);
-   setTimeout(()=>recorder.stop(),1000);
+  count++;
+  if(count%75===0){
+   if(current<scenes.length-1)current++;
+   else{
+    clearInterval(interval);
+    setTimeout(()=>recorder.stop(),500);
+   }
   }
- },3000);
+ },40);
 }
 
 draw();
