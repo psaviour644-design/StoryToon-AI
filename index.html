@@ -1,1 +1,445 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10101d">
+<title>StoryToon AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0c0c17;color:#f5f3ff;font-family:Arial,sans-serif}
+header{padding:22px 16px;background:linear-gradient(120deg,#24154c,#171729)}
+.brand{font-size:26px;font-weight:bold}.brand span{color:#c4a5fd}
+header p,.muted{color:#aaa8c2;font-size:13px;line-height:1.6}
+.nav{display:flex;gap:8px;padding:12px;overflow-x:auto;background:#111120;position:sticky;top:0;z-index:5}
+.nav button{white-space:nowrap;background:#171729;color:#aaa8c2;border:1px solid #34344f;padding:11px 14px;border-radius:10px}
+.nav button.active{background:#8b5cf6;color:white}
+main{max-width:850px;margin:auto;padding:17px}
+section{display:none}section.active{display:block}
+h2{font-size:21px}h3{font-size:17px}
+.panel{background:#171729;padding:16px;border:1px solid #34344f;border-radius:14px;margin:13px 0}
+label{display:block;font-size:13px;font-weight:bold;margin:15px 0 7px}
+input,textarea,select{width:100%;padding:13px;border-radius:9px;background:#10101e;border:1px solid #34344f;color:white;font-size:15px}
+textarea{min-height:100px;resize:vertical}
+button{cursor:pointer;font-size:14px}
+.action{width:100%;padding:14px;border:0;border-radius:10px;color:white;font-weight:bold;background:linear-gradient(100deg,#8b5cf6,#ec4899);margin-top:16px}
+.secondary{background:#202039;color:white;border:1px solid #34344f;padding:11px 13px;border-radius:9px;margin:5px 3px 5px 0}
+.scene{background:#202039;border:1px solid #34344f;padding:14px;border-radius:12px;margin:12px 0}
+.scene strong{color:#c4b5fd}.scene p{font-size:14px;line-height:1.6;color:#ddd}
+.result{margin-top:16px}
+.pill{display:inline-block;background:#33265a;color:#d8c8ff;padding:6px 10px;border-radius:20px;font-size:11px;margin:3px}
+.voice-info{background:#202039;padding:12px;border-radius:10px;margin-top:12px;font-size:13px;line-height:1.6}
+footer{text-align:center;color:#aaa8c2;font-size:12px;padding:25px}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand">🎬 Story<span>Toon</span> AI</div>
+ <p>Your personal story and animation creation studio</p>
+</header>
+
+<nav class="nav">
+ <button class="active" onclick="showTab('agent',this)">✨ Story Agent</button>
+ <button onclick="showTab('express',this)">🎥 Express Video</button>
+ <button onclick="showTab('series',this)">📚 Story Series</button>
+ <button onclick="showTab('studio',this)">🎭 Animation Studio</button>
+</nav>
+
+<main>
+<section id="agent" class="active">
+ <h2>✨ AI Story Agent</h2>
+ <p class="muted">Turn your ideas into structured stories, scenes and character dialogue.</p>
+ <div class="panel">
+  <label>What is your story about?</label>
+  <textarea id="idea" placeholder="A poor village boy discovers a magical stone..."></textarea>
+  <label>Animation style</label>
+  <select id="style">
+   <option>Realistic 3D Animation</option><option>3D Cartoon</option><option>Anime</option><option>2D Storybook</option><option>Comic Animation</option><option>Clay Animation</option><option>Stop Motion</option><option>Fantasy Animation</option>
+  </select>
+  <label>Video format</label>
+  <select id="format">
+   <option>Vertical 9:16 - TikTok / Reels</option><option>Landscape 16:9 - YouTube</option><option>Square 1:1 - Social Media</option>
+  </select>
+  <label>Story length</label>
+  <select id="length">
+   <option value="1">Short - 1 minute</option><option value="3">Medium - 3 minutes</option><option value="5">Long - 5 minutes</option>
+  </select>
+  <button class="action" onclick="makeStory()">✨ Create Story Plan</button>
+ </div>
+ <div id="storyResult" class="result"></div>
+</section>
+
+<section id="express">
+ <h2>🎥 Express Video</h2>
+ <p class="muted">Break your own script into scenes ready for animation.</p>
+ <div class="panel">
+  <label>Paste your story or script</label>
+  <textarea id="expressText" placeholder="Scene 1: A young girl enters a mysterious forest..."></textarea>
+  <label>Visual style</label>
+  <select id="expressStyle">
+   <option>Realistic 3D</option><option>3D Cartoon</option><option>Anime</option><option>2D Storybook</option><option>Comic</option><option>Clay</option>
+  </select>
+  <button class="action" onclick="makeExpress()">🎬 Create Scene Plan</button>
+ </div>
+ <div id="expressResult" class="result"></div>
+</section>
+
+<section id="series">
+ <h2>📚 Story Series</h2>
+ <p class="muted">Save your characters and series information in this browser.</p>
+ <div class="panel">
+  <label>Series name</label>
+  <input id="seriesName" placeholder="The Secret Kingdom">
+  <label>Main character names</label>
+  <textarea id="characters" placeholder="Daniel, Sarah, King David"></textarea>
+  <label>Episode number</label>
+  <input id="episode" type="number" min="1" value="1">
+  <button class="action" onclick="saveSeries()">💾 Save Series</button>
+  <button class="secondary" onclick="loadSeries()">Load Saved Series</button>
+  <button class="secondary" onclick="newEpisode()">Next Episode</button>
+  <div id="seriesResult" class="result muted"></div>
+ </div>
+</section>
+
+<section id="studio">
+ <h2>🎭 Character Voice Studio</h2>
+ <p class="muted">Choose different installed voices for your characters and save their voice assignments.</p>
+
+ <div class="panel">
+  <h3>👤 Character profile</h3>
+  <label>Character name</label>
+  <input id="characterName" placeholder="Example: Daniel">
+  <label>Character age group</label>
+  <select id="ageGroup">
+   <option value="child">Child</option>
+   <option value="teen">Teenager</option>
+   <option value="adult">Adult</option>
+   <option value="elder">Elderly character</option>
+  </select>
+  <label>Voice category</label>
+  <select id="voiceCategory" onchange="populateVoices()">
+   <option value="all">All available voices</option>
+   <option value="male">Male-sounding voices (name-based suggestions)</option>
+   <option value="female">Female-sounding voices (name-based suggestions)</option>
+  </select>
+  <label>Installed voice</label>
+  <select id="voiceChoice">
+   <option value="">Loading available voices...</option>
+  </select>
+  <div id="voiceDetails" class="voice-info">Checking voices installed on your phone...</div>
+  <label>Character dialogue</label>
+  <textarea id="characterLine" placeholder="I will never give up. I must save my village!"></textarea>
+  <label>Speaking speed</label>
+  <select id="speed">
+   <option value="0.85">Slow and gentle</option>
+   <option value="1" selected>Normal</option>
+   <option value="1.15">Fast and energetic</option>
+  </select>
+  <label>Voice pitch</label>
+  <select id="pitch">
+   <option value="0.75">Deep</option>
+   <option value="0.9">Low</option>
+   <option value="1">Natural</option>
+   <option value="1.15">High</option>
+   <option value="1.3">Very high</option>
+  </select>
+  <button class="action" onclick="previewDialogue()">🔊 Test Character Voice</button>
+  <button class="secondary" onclick="stopVoice()">Stop Voice</button>
+  <button class="secondary" onclick="saveCharacter()">💾 Save Character Voice</button>
+  <button class="secondary" onclick="loadCharacter()">Load Character Voice</button>
+  <div id="studioResult" class="result muted"></div>
+ </div>
+
+ <div class="panel">
+  <h3>🎙️ My Character Voice Library</h3>
+  <p class="muted">Your saved character names and voice assignments.</p>
+  <div id="savedCharacters">No character voices saved yet.</div>
+ </div>
+
+ <div class="panel">
+  <h3>🎬 Animation workspace</h3>
+  <span class="pill">Character dialogue</span>
+  <span class="pill">Voice selection</span>
+  <span class="pill">Saved characters</span>
+  <span class="pill">Speech preview</span>
+  <p class="muted">This version uses speech voices available through your browser and phone. Voice pitch and speed can be adjusted, but these controls do not create a genuine new age or gender voice. Realistic character voices and automatic lip-sync need a dedicated voice and animation engine.</p>
+ </div>
+</section>
+
+<div class="panel">
+ <strong>Studio status</strong>
+ <p id="status" class="muted">Your StoryToon studio is ready.</p>
+</div>
+</main>
+<footer>StoryToon AI © 2026 · Create your own stories</footer>
+
+<script>
+let availableVoices=[];
+let savedVoiceData={};
+
+function showTab(id,button){
+ document.querySelectorAll('main section').forEach(s=>s.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+ document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+ button.classList.add('active');
+ if(id==='studio')populateVoices();
+ window.scrollTo(0,0);
+}
+
+function addScene(container,title,visual,dialogue){
+ const card=document.createElement('div');
+ card.className='scene';
+ const h=document.createElement('strong');
+ h.textContent=title;
+ const v=document.createElement('p');
+ v.textContent='🎨 Visual direction: '+visual;
+ const d=document.createElement('p');
+ d.textContent='🗣️ Dialogue: '+dialogue;
+ card.append(h,v,d);
+ container.appendChild(card);
+}
+
+function downloadText(filename,content){
+ const blob=new Blob([content],{type:'text/plain;charset=utf-8'});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');
+ a.href=url;a.download=filename;a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function addDownloadButton(container,filename,content){
+ const b=document.createElement('button');
+ b.className='secondary';
+ b.textContent='⬇️ Download plan';
+ b.onclick=()=>downloadText(filename,content);
+ container.appendChild(b);
+}
+
+function makeStory(){
+ const idea=document.getElementById('idea').value.trim();
+ if(!idea){alert('Please describe your story first.');return;}
+ const style=document.getElementById('style').value;
+ const format=document.getElementById('format').value;
+ const length=Number(document.getElementById('length').value);
+ const result=document.getElementById('storyResult');
+ result.innerHTML='';
+ const h=document.createElement('h3');
+ h.textContent='🎬 '+idea.split(/[.!?]/)[0].slice(0,65);
+ result.appendChild(h);
+ const info=document.createElement('p');
+ info.className='muted';
+ info.textContent=style+' · '+format+' · '+length+' minute(s)';
+ result.appendChild(info);
+ const scenes=[
+ ['The Beginning','Introduce the main character and world.','My life was ordinary until something unexpected happened.'],
+ ['A Strange Discovery','The character discovers something connected to: '+idea,'What is this? I have never seen anything like it!'],
+ ['The Mystery','A new mystery creates a challenge.','Something is not right. I need to find the truth.'],
+ ['The Challenge','The character faces a difficult decision.','I am afraid, but I cannot give up!'],
+ ['The Turning Point','A surprising discovery changes everything.','Now I understand what I must do!'],
+ ['The Final Test','The character faces the greatest challenge.','I will not run away!'],
+ ['The Ending','The story reaches a conclusion.','I have learned that courage can change everything.']
+ ];
+ const count=length===1?3:length===3?5:7;
+ for(let i=0;i<count;i++){
+  const s=scenes[i];
+  addScene(result,'Scene '+(i+1)+': '+s[0],s[1],s[2]);
+ }
+ addDownloadButton(result,'story-plan.txt',idea+'\n\n'+scenes.slice(0,count).map((s,i)=>'Scene '+(i+1)+': '+s[0]+'\nVisual: '+s[1]+'\nDialogue: '+s[2]).join('\n\n'));
+ document.getElementById('status').textContent='Story plan created using prepared templates, not a connected AI story model.';
+}
+
+function makeExpress(){
+ const input=document.getElementById('expressText').value.trim();
+ if(!input){alert('Please enter your story first.');return;}
+ const lines=input.split(/\n+/).filter(x=>x.trim());
+ const result=document.getElementById('expressResult');
+ result.innerHTML='<h3>🎥 Your Video Scene Plan</h3>';
+ const style=document.getElementById('expressStyle').value;
+ lines.forEach((line,i)=>addScene(result,'Scene '+(i+1),style+' visual based on: '+line,line));
+ addDownloadButton(result,'express-scene-plan.txt',lines.join('\n\n'));
+ document.getElementById('status').textContent=lines.length+' scene(s) prepared.';
+}
+
+function saveSeries(){
+ const data={
+  name:document.getElementById('seriesName').value.trim(),
+  characters:document.getElementById('characters').value.trim(),
+  episode:document.getElementById('episode').value
+ };
+ if(!data.name||!data.characters){alert('Enter series name and characters.');return;}
+ try{
+  localStorage.setItem('storytoonSeries',JSON.stringify(data));
+  document.getElementById('seriesResult').textContent='Series saved in this browser.';
+  document.getElementById('status').textContent='Series saved.';
+ }catch(e){alert('Could not save series.');}
+}
+
+function loadSeries(){
+ try{
+  const data=JSON.parse(localStorage.getItem('storytoonSeries'));
+  if(!data){alert('No saved series found.');return;}
+  document.getElementById('seriesName').value=data.name||'';
+  document.getElementById('characters').value=data.characters||'';
+  document.getElementById('episode').value=data.episode||1;
+  document.getElementById('seriesResult').textContent='Saved series loaded.';
+ }catch(e){alert('Could not load series.');}
+}
+
+function newEpisode(){
+ const input=document.getElementById('episode');
+ input.value=(Number(input.value)||1)+1;
+ document.getElementById('seriesResult').textContent='New episode number prepared. Save to keep the change.';
+}
+
+/* CHARACTER VOICE LIBRARY */
+
+function getVoices(){
+ if(!('speechSynthesis' in window)){
+  document.getElementById('voiceChoice').innerHTML='<option>Speech not supported</option>';
+  return;
+ }
+ availableVoices=speechSynthesis.getVoices();
+ populateVoices();
+}
+
+function populateVoices(){
+ const select=document.getElementById('voiceChoice');
+ const category=document.getElementById('voiceCategory').value;
+ select.innerHTML='';
+ if(!availableVoices.length){
+  const opt=document.createElement('option');
+  opt.value='';opt.textContent='No voices loaded yet';
+  select.appendChild(opt);
+  document.getElementById('voiceDetails').textContent='Your browser has not loaded its speech voices yet. Try reopening this section.';
+  return;
+ }
+ const filtered=availableVoices.filter(v=>{
+  const name=v.name.toLowerCase();
+  if(category==='male')return /male|man|david|daniel|james|george|mark|alex|fred|guy|aaron|tom/i.test(name);
+  if(category==='female')return /female|woman|zira|samantha|victoria|karen|susan|moira|tessa|siri/i.test(name);
+  return true;
+ });
+ const list=filtered.length?filtered:availableVoices;
+ list.forEach(v=>{
+  const opt=document.createElement('option');
+  opt.value=availableVoices.indexOf(v);
+  opt.textContent=v.name+' ('+v.lang+')';
+  select.appendChild(opt);
+ });
+ select.onchange=showVoiceDetails;
+ showVoiceDetails();
+ if(!filtered.length&&category!=='all'){
+  document.getElementById('voiceDetails').textContent='No obvious '+category+' voice names were identified. Showing all installed voices instead. Names do not reliably identify a voice’s gender.';
+ }
+}
+
+function showVoiceDetails(){
+ const index=Number(document.getElementById('voiceChoice').value);
+ const v=availableVoices[index];
+ if(!v)return;
+ document.getElementById('voiceDetails').textContent='Selected voice: '+v.name+'. Language: '+v.lang+'. '+(v.localService?'Available on this device.':'Provided by a voice service.');
+}
+
+function previewDialogue(){
+ const name=document.getElementById('characterName').value.trim()||'Character';
+ const line=document.getElementById('characterLine').value.trim();
+ if(!line){alert('Enter character dialogue first.');return;}
+ if(!('speechSynthesis' in window)){alert('Speech is not supported by this browser.');return;}
+ speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(line);
+ const index=Number(document.getElementById('voiceChoice').value);
+ const selected=availableVoices[index];
+ if(selected)u.voice=selected;
+ u.rate=Number(document.getElementById('speed').value);
+ u.pitch=Number(document.getElementById('pitch').value);
+ u.onstart=()=>document.getElementById('studioResult').textContent=name+' is speaking...';
+ u.onend=()=>document.getElementById('studioResult').textContent=name+' finished speaking.';
+ u.onerror=()=>document.getElementById('studioResult').textContent='Voice could not play. Check your phone speech settings.';
+ speechSynthesis.speak(u);
+}
+
+function stopVoice(){
+ if('speechSynthesis' in window)speechSynthesis.cancel();
+ document.getElementById('studioResult').textContent='Voice stopped.';
+}
+
+function saveCharacter(){
+ const name=document.getElementById('characterName').value.trim();
+ if(!name){alert('Enter the character name first.');return;}
+ const index=Number(document.getElementById('voiceChoice').value);
+ const voice=availableVoices[index];
+ if(!voice){alert('Choose an available voice first.');return;}
+ const data={
+  name:name,
+  age:document.getElementById('ageGroup').value,
+  voiceName:voice.name,
+  voiceLang:voice.lang,
+  voiceIndex:index,
+  pitch:document.getElementById('pitch').value,
+  speed:document.getElementById('speed').value
+ };
+ try{
+  savedVoiceData[name.toLowerCase()]=data;
+  localStorage.setItem('storytoonVoices',JSON.stringify(savedVoiceData));
+  renderSavedCharacters();
+  document.getElementById('studioResult').textContent='Voice assignment saved for '+name+'.';
+ }catch(e){alert('Could not save character voice.');}
+}
+
+function loadCharacter(){
+ const name=document.getElementById('characterName').value.trim();
+ if(!name){alert('Enter a character name first.');return;}
+ const data=savedVoiceData[name.toLowerCase()];
+ if(!data){alert('No saved voice found for this character.');return;}
+ document.getElementById('ageGroup').value=data.age||'adult';
+ document.getElementById('pitch').value=data.pitch||'1';
+ document.getElementById('speed').value=data.speed||'1';
+ const index=availableVoices.findIndex(v=>v.name===data.voiceName&&v.lang===data.voiceLang);
+ if(index>=0)document.getElementById('voiceChoice').value=String(index);
+ showVoiceDetails();
+ document.getElementById('studioResult').textContent='Loaded saved voice settings for '+name+'.';
+}
+
+function renderSavedCharacters(){
+ const area=document.getElementById('savedCharacters');
+ area.innerHTML='';
+ const entries=Object.values(savedVoiceData);
+ if(!entries.length){area.textContent='No character voices saved yet.';return;}
+ entries.forEach(data=>{
+  const card=document.createElement('div');
+  card.className='scene';
+  const title=document.createElement('strong');
+  title.textContent=data.name;
+  const info=document.createElement('p');
+  info.textContent='Voice: '+data.voiceName+' · '+data.voiceLang+' · Age profile: '+data.age;
+  const load=document.createElement('button');
+  load.className='secondary';
+  load.textContent='Load this character';
+  load.onclick=()=>{
+   document.getElementById('characterName').value=data.name;
+   loadCharacter();
+  };
+  card.append(title,info,load);
+  area.appendChild(card);
+ });
+}
+
+function loadVoiceLibrary(){
+ try{
+  savedVoiceData=JSON.parse(localStorage.getItem('storytoonVoices')||'{}')||{};
+ }catch(e){savedVoiceData={};}
+ renderSavedCharacters();
+ getVoices();
+ if('speechSynthesis' in window){
+  speechSynthesis.onvoiceschanged=getVoices;
+  setTimeout(getVoices,700);
+  setTimeout(getVoices,1800);
+ }
+}
+
+loadVoiceLibrary();
+</script>
+</body>
+  </html>
+
