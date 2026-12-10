@@ -1,1 +1,74 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StoryToon AI</title>
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #15152b;
+  color: white;
+  text-align: center;
+  padding: 20px;
+}
+h1 { color: #ffbd59; }
+textarea {
+  width: 95%;
+  height: 150px;
+  border-radius: 12px;
+  padding: 10px;
+  font-size: 16px;
+}
+select, button {
+  padding: 13px;
+  margin: 10px;
+  border: 0;
+  border-radius: 10px;
+}
+button {
+  background: #ffbd59;
+  font-weight: bold;
+}
+#result { margin-top: 20px; }
+</style>
+</head>
+<body>
+<h1>🎬 StoryToon AI</h1>
+<p>Turn your imagination into animated stories!</p>
+
+<textarea id="story" placeholder="Write your story here..."></textarea>
+
+<h3>Choose animation style</h3>
+<select id="style">
+<option>3D Cartoon</option>
+<option>Anime</option>
+<option>2D Storybook</option>
+<option>Realistic Cinematic</option>
+<option>Comic</option>
+<option>Clay Animation</option>
+</select>
+
+<br>
+<button onclick="generate()">Create My Story</button>
+
+<div id="result"></div>
+
+<script>
+function generate() {
+  const story = document.getElementById("story").value.trim();
+  const style = document.getElementById("style").value;
+  if (!story) {
+    alert("Please write a story first!");
+    return;
+  }
+  document.getElementById("result").innerHTML =
+    "<h2>Your " + style + " story is ready!</h2><p>" +
+    story.replace(/</g, "&lt;").replace(/>/g, "&gt;") +
+    "</p><p>🎨 Next: animation engine and video export.</p>";
+}
+</script>
+</body>
+</html>
